@@ -73,13 +73,13 @@ const Q={
 const ATUAL=1; let estado={tela:"login"}; let timer=null;
 const $=h=>{const el=document.getElementById("app");el.innerHTML=h;if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false}],throwOnError:false})};
 function topo(){return `<div class="topo"><b>Física <span class="ouro">Renato Brito</span></b><span>· Sergio Lima Educação 2027</span><span class="sp"></span>
-${estado.tela!="painel"?`<button onclick="voltar()">← Voltar</button>`:""}<button onclick="ir('painel')">Minhas aulas</button><button onclick="ir('banco')">Banco de questões</button><button onclick="ir('login')">Sair</button></div>`}
-let hist=[];function voltar(){if(estado.tela=='prova'&&!confirm('Sair da lista? As respostas marcadas serão perdidas.'))return;const a=hist.pop();clearInterval(timer);estado=a||{tela:'painel'};if(estado.tela=='prova'||estado.tela=='resultado')return voltar();desenhar();scrollTo(0,0)}
+${estado.tela!="inicio"?`<button onclick="voltar()">← Voltar</button><button onclick="ir('inicio')">🏠 Início</button>`:""}<button onclick="ir('painel')">Minhas aulas</button><button onclick="ir('banco')">Banco de questões</button><button onclick="ir('login')">Sair</button></div>`}
+let hist=[];function voltar(){if(estado.tela=='prova'&&!confirm('Sair da lista? As respostas marcadas serão perdidas.'))return;const a=hist.pop();clearInterval(timer);estado=a||{tela:'inicio'};if(estado.tela=='prova'||estado.tela=='resultado')return voltar();desenhar();scrollTo(0,0)}
 function ir(t,x){clearInterval(timer);if(t=='login')hist=[];else if(estado&&estado.tela&&estado.tela!='login')hist.push(estado);estado={tela:t,...x};desenhar();scrollTo(0,0)}
-function desenhar(){({login,painel,aula,prova,resultado,banco})[estado.tela]()}
+function desenhar(){({login,inicio,painel,aula,prova,resultado,banco})[estado.tela]()}
 function login(){$(`<div class="login"><h1 style="color:var(--azul)">Física <span style="color:#c48a00">Renato Brito</span></h1><p style="color:var(--cinza)">Área do aluno · Curso presencial Sergio Lima</p>
 <div class="card"><label>Seu nome</label><input value="Maria Souza"><label>Seu e-mail</label><input value="maria@email.com"><label>Código da turma</label><input value="SL-MED-2027">
-<label>Crie uma senha</label><input type="password" value="123456"><br><br><button class="btn ouro" style="width:100%" onclick="localStorage.setItem('nomeAluno',document.querySelector('.login input').value.trim());ir('painel')">Entrar</button>
+<label>Crie uma senha</label><input type="password" value="123456"><br><br><button class="btn ouro" style="width:100%" onclick="localStorage.setItem('nomeAluno',document.querySelector('.login input').value.trim());ir('inicio')">Entrar</button>
 <p style="font-size:12px;color:var(--cinza)">Já tem conta? Entre só com e-mail e senha.</p></div><p class="aviso">Amostra para aprovação · os dados acima são de exemplo</p></div>`)}
 // Liberação: cada aula abre no dia dela (ano 2027) a partir das 18h, horário de Natal.
 // TESTE: enquanto o site não estiver valendo, as aulas desta lista ficam abertas para o professor conferir.
@@ -87,6 +87,13 @@ const ANO=2027, ABERTAS_TESTE=[0,1];
 const libera=a=>{if(!a[2])return null;const[d,m]=a[2].split("/");return new Date(`${ANO}-${m}-${d}T18:00:00-03:00`)};
 const liberada=a=>ABERTAS_TESTE.includes(a[0])||!libera(a)||Date.now()>=libera(a).getTime();
 function cardAula(a){const ok=liberada(a);return `<div class="aula ${ok?'':'bloq'}" onclick="${ok?`ir('aula',{n:${a[0]},aba:'basico'})`:`alert('Esta aula fica disponível ${a[2]?"na sexta, "+a[2]+", a partir das 18h":""}, depois da aula presencial.')`}"><div class="num">${String(a[0]).padStart(2,"0")}</div><div><div>${a[1]}</div><div class="d">${a[2]?"Sexta, "+a[2]:"Em vídeo"}</div>${ok?'<span class="st ok">● Disponível</span>':`<span class="st no">🔒 Indisponível · libera ${a[2]} às 18h</span>`}</div></div>`}
+function inicio(){const nome=(localStorage.getItem('nomeAluno')||'').split(' ')[0];
+const card=(ac,ic,tt,tx,itens,cor,bt)=>`<div onclick="${ac}" class="grande" style="cursor:pointer;background:#fff;border:2px solid ${cor};border-radius:20px;padding:26px 24px;box-shadow:0 10px 26px rgba(11,26,63,.12);display:flex;flex-direction:column;gap:10px;transition:transform .15s" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''"><div style="font-size:64px;line-height:1">${ic}</div><div style="font-size:26px;font-weight:800;color:#0b1a3f">${tt}</div><div style="color:var(--cinza);font-size:15px">${tx}</div><ul style="margin:4px 0 8px 18px;padding:0;color:#0b1a3f;font-size:15px;line-height:1.7">${itens.map(i=>`<li>${i}</li>`).join('')}</ul><div style="margin-top:auto"><span class="btn ${bt}" style="display:block;text-align:center;font-size:17px;padding:14px">Entrar →</span></div></div>`;
+$(topo()+`<main><h1 style="margin-bottom:4px">${nome?`Olá, ${nome}!`:'Olá!'} Por onde você quer começar?</h1><p style="color:var(--cinza);margin-top:0">Escolha uma das duas áreas abaixo.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:18px">
+${card("ir('painel')","📚","Minhas aulas","As aulas do curso presencial, semana a semana.",["Listas complementares por nível","Como caiu no ENEM e nas Paulistas","Resoluções escritas e em vídeo"],"#0b1a3f","")}
+${card("ir('banco')","🗂️","Banco de questões","Todas as questões do curso para você treinar do seu jeito.",["Monte a sua própria lista de exercícios","Elabore simulados com cronômetro","Escolha assunto, nível e prova"],"#c9a227","ouro")}
+</div></main>`)}
 function painel(){const a=AULAS[ATUAL];let h=topo()+`<main><div class="card destaque"><small>AULA DESTA SEMANA</small><h1>Aula ${String(a[0]).padStart(2,"0")} – ${a[1]}</h1>
 <p>Já resolveu em sala? Agora faça as listas complementares e veja como esse assunto caiu no ENEM.</p><button class="btn ouro" onclick="ir('aula',{n:${a[0]},aba:'basico'})">Abrir a aula</button></div>
 <div class="card"><b>Seu progresso:</b> 1 de 32 aulas feitas · 8 questões resolvidas · 75% de acerto</div>`;
