@@ -201,7 +201,8 @@ function baixarPDF(ab){
   const rod=(n)=>`<div class="rod">${nome} · baixado em ${dt} · Curso Isolado de Física – Renato Brito · Sérgio Lima Educação · página ${n} de ${paginas.length}</div>`;
   el.innerHTML=paginas.map((ps,k)=>`<div class="pg">${marca}<div class="cabw">${cab((k+1)%2===0)}</div><div class="corpo">${ps.map(x=>`<div class="bl">${x}</div>`).join('')}</div>${rod(k+1)}</div>`).join('');
   el.className='';
-  const mob=/Android|iPhone|iPad/i.test(navigator.userAgent);if(mob)alert(/iPhone|iPad/i.test(navigator.userAgent)?'Na próxima tela, toque no botão de compartilhar (quadradinho com seta para cima) e escolha "Salvar em Arquivos".':'Na próxima tela, toque em "Selecionar impressora" no alto e escolha "Salvar como PDF". Depois toque no botão redondo PDF.');
+  const mob=/Android|iPhone|iPad/i.test(navigator.userAgent);
+  if(mob||window._forcaArquivo){gerarArquivoPDF(el,`Lista ${NOMES[ab].replace(/[^\wÀ-ú ]/g,'').trim()} - Aula ${String(a[0]).padStart(2,'0')} - ${nome}.pdf`);return}
   setTimeout(()=>window.print(),300)});
 }
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script><script>
@@ -213,5 +214,30 @@ function abrirVideo(u){const id=idYT(u);if(!id){window.open(u,'_blank');return f
  document.body.style.overflow='hidden';history.pushState({vid:1},'');return false}
 function fecharVideo(){const o=document.getElementById('vidBox');if(o){o.remove();document.body.style.overflow=''}}
 window.addEventListener('popstate',()=>{if(document.getElementById('vidBox'))fecharVideo()});
+</script><script>
+function carregaJS(src){return new Promise((ok,er)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=er;document.head.appendChild(s)})}
+function avisoPDF(html){let o=document.getElementById('pdfAviso');if(!o){o=document.createElement('div');o.id='pdfAviso';document.body.appendChild(o)}
+ o.style.cssText='position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px';
+ o.innerHTML=`<div style="background:#fff;border-radius:14px;padding:22px;max-width:420px;width:100%;text-align:center;font-size:16px;line-height:1.5">${html}</div>`;return o}
+async function gerarArquivoPDF(el,nomeArq){
+ avisoPDF('<b>Preparando o seu PDF...</b><br><span id="pdfProg" style="color:#666">Isso leva alguns segundos.</span>');
+ try{
+  await carregaJS('lib/pdf/html2canvas.min.js');await carregaJS('lib/pdf/jspdf.umd.min.js');
+  el.className='medindo';
+  const pgs=[...el.querySelectorAll('.pg')];const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
+  for(let i=0;i<pgs.length;i++){const pr=document.getElementById('pdfProg');if(pr)pr.textContent=`Página ${i+1} de ${pgs.length}...`;
+   const cv=await html2canvas(pgs[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+   if(i>0)doc.addPage();doc.addImage(cv.toDataURL('image/jpeg',0.85),'JPEG',14,16,182,263);}
+  el.className='';
+  const blob=doc.output('blob');const arq=new File([blob],nomeArq,{type:'application/pdf'});const url=URL.createObjectURL(blob);
+  window._pdfArq=arq;
+  const podeCompart=navigator.canShare&&navigator.canShare({files:[arq]});
+  avisoPDF(`<div style="font-size:40px">📄</div><b>Seu PDF está pronto!</b><br><span style="color:#555;font-size:14px">${nomeArq}</span><br><br>
+   ${podeCompart?`<button class="btn ouro" style="width:100%;margin-bottom:10px" onclick="navigator.share({files:[window._pdfArq],title:'Lista em PDF'}).catch(()=>{})">📂 Abrir o PDF</button>`:''}
+   <a class="btn ${podeCompart?'cl':'ouro'}" style="display:block;text-decoration:none;margin-bottom:10px" href="${url}" download="${nomeArq}">⬇️ Salvar no celular</a>
+   <button class="btn cl" style="width:100%" onclick="document.getElementById('pdfAviso').remove()">Fechar</button>
+   ${podeCompart?'<p style="font-size:13px;color:#666;margin:10px 0 0">Em "Abrir o PDF", escolha o leitor de PDF, o Drive ou o WhatsApp.</p>':''}`);
+ }catch(e){el.className='';avisoPDF(`<b>Não consegui montar o PDF.</b><br>${e}<br><br><button class="btn cl" onclick="document.getElementById('pdfAviso').remove()">Fechar</button>`)}
+}
 </script></body>
 </html>
