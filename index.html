@@ -121,7 +121,7 @@ const mmss=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padS
 function resultado(){clearInterval(timer);const qs=estado.qs;let ac=0;qs.forEach((q,i)=>{if(estado.resp[i]===q.c)ac++});
 let h=topo()+`<main><h1>Resultado – ${estado.titulo}</h1><div class="placar" style="grid-template-columns:repeat(${estado.semRel?2:3},1fr)"><div><b style="color:var(--ok)">${ac}</b>acertos</div><div><b style="color:var(--erro)">${qs.length-ac}</b>erros</div>${estado.semRel?"":`<div><b>${mmss(estado.tf-estado.t0)}</b>tempo total</div>`}</div>`;
 qs.forEach((q,i)=>{const r=estado.resp[i];h+=`<div class="card q"><b>Questão ${(estado.ini||0)+i+1} ${r===q.c?"✅":"❌"}</b>${q.origem?` <span class="d" style="color:var(--cinza);font-size:12px">· ${q.origem}${q.resolucao_do_prof===false?' · <span style="color:#c48a00">resolução feita pelo Claude, aguardando sua revisão</span>':''}</span>`:""}<div class="enun">${q.e}</div>${fig(q)}`+
-q.a.map((t,k)=>`<div class="alt ${k===q.c?'cert':(k===r?'err':'')}">${"ABCDE"[k]}) ${t}</div>`).join("")+`<div class="res"><b>${q.r.includes("2ª resolução")?"1ª Resolução:":"Resolução:"}</b> ${q.r}</div>${q.video?`<a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none;background:#c4302b" href="${q.video}" target="_blank" rel="noopener noreferrer" onclick="window.open(this.href,'_blank','noopener');return false">▶ Ver resolução em vídeo</a>`:""}`+
+q.a.map((t,k)=>`<div class="alt ${k===q.c?'cert':(k===r?'err':'')}">${"ABCDE"[k]}) ${t}</div>`).join("")+`<div class="res"><b>${q.r.includes("2ª resolução")?"1ª Resolução:":"Resolução:"}</b> ${q.r}</div>${q.video?`<a class="btn" style="display:inline-block;margin-top:10px;text-decoration:none;background:#c4302b" href="${q.video}" target="_blank" rel="noopener noreferrer" onclick="return abrirVideo(this.href)">▶ Ver resolução em vídeo</a>`:""}`+
 (q.esp?`<div class="espelho"><span class="selo">QUESTÃO ESPELHO</span> Treine agora com uma questão parecida, mas não idêntica. <button class="btn ouro" style="margin-left:8px" onclick="ir('prova',{qs:[Q.enem[${(estado.ini||0)+i}].esp],titulo:'Questão espelho',n:${estado.n},aba:'enem'})">Treinar</button></div>`:"")+`</div>`});
 const ini=estado.ini||0,resta=(estado.total||0)-ini-qs.length;
 if(resta>0)h+=`<div class="card destaque" id="excedente" style="text-align:center"><p style="font-size:18px;margin:4px 0 14px">${resta>1?`Existe um bloco excedente de <b>${resta} questões</b>`:"Existe um bloco excedente de <b>1 questão</b>"} sobre esse tema. Quer ir além?</p><button class="btn ouro" onclick="abrirBloco(${estado.n},'${estado.aba}',${ini+BLOCO},${!!estado.semRel},${!!estado.esp})">Sim, quero as próximas</button></div>`;
@@ -203,5 +203,14 @@ function baixarPDF(ab){
   el.className='';
   setTimeout(()=>window.print(),300)});
 }
-</script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script></body>
+</script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script><script>
+function idYT(u){const m=String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:null}
+function abrirVideo(u){const id=idYT(u);if(!id){window.open(u,'_blank');return false}
+ let o=document.getElementById('vidBox');if(!o){o=document.createElement('div');o.id='vidBox';document.body.appendChild(o)}
+ o.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';
+ o.innerHTML=`<div style="width:min(960px,100%);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="color:#fff;font-size:15px">▶ Resolução em vídeo</b><button onclick="fecharVideo()" style="background:#ffc928;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer">✕ Fechar vídeo e voltar</button></div><div style="width:min(960px,100%);aspect-ratio:16/9;max-height:80vh;background:#000;border-radius:10px;overflow:hidden"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" style="width:100%;height:100%;border:0" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+ document.body.style.overflow='hidden';history.pushState({vid:1},'');return false}
+function fecharVideo(){const o=document.getElementById('vidBox');if(o){o.remove();document.body.style.overflow=''}}
+window.addEventListener('popstate',()=>{if(document.getElementById('vidBox'))fecharVideo()});
+</script></body>
 </html>
