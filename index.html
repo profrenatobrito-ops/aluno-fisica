@@ -246,5 +246,10 @@ async function gerarArquivoPDF(el,nomeArq){
    ${podeCompart?'<p style="font-size:13px;color:#666;margin:10px 0 0">Em "Abrir o PDF", escolha o leitor de PDF, o Drive ou o WhatsApp.</p>':''}`);
  }catch(e){el.className='';avisoPDF(`<b>Não consegui montar o PDF.</b><br>${e}<br><br><button class="btn cl" onclick="document.getElementById('pdfAviso').remove()">Fechar</button>`)}
 }
+</script><style>.ico{display:inline-block;font-size:1.55em;line-height:1;vertical-align:-0.18em;margin-right:6px}.aba .ico{font-size:1.9em;vertical-align:-0.3em}#pdfArea .ico{font-size:1.2em;margin-right:3px}</style>
+<script>
+(function(){const RE=/^(\s*)((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D(?:\p{Extended_Pictographic}))*\uFE0F?)\s*/u;
+function marca(root){root.querySelectorAll('button,a,b,h1,h2,.btn').forEach(el=>{if(el.dataset.ico)return;let n=el.firstChild;while(n&&n.nodeType===3&&!n.textContent.trim())n=n.nextSibling;if(!n)return;if(n.nodeType===1&&n.tagName==='B'&&el.tagName!=='B'){return}if(n.nodeType!==3)return;const m=n.textContent.match(RE);if(!m)return;el.dataset.ico=1;const s=document.createElement('span');s.className='ico';s.textContent=m[2];n.textContent=m[1]+n.textContent.slice(m[0].length);el.insertBefore(s,n)})}
+new MutationObserver(()=>marca(document.body)).observe(document.body,{childList:true,subtree:true});marca(document.body)})();
 </script></body>
 </html>
