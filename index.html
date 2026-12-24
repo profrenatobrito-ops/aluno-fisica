@@ -140,14 +140,28 @@ q.a.map((t,k)=>`<div class="alt ${k===q.c?'cert':(k===r?'err':'')}">${"ABCDE"[k]
 const ini=estado.ini||0,resta=(estado.total||0)-ini-qs.length;
 if(resta>0)h+=`<div class="card destaque" id="excedente" style="text-align:center"><p style="font-size:18px;margin:4px 0 14px">${resta>1?`Existe um bloco excedente de <b>${resta} questões</b>`:"Existe um bloco excedente de <b>1 questão</b>"} sobre esse tema. Quer ir além?</p><button class="btn ouro" onclick="abrirBloco(${estado.n},'${estado.aba}',${ini+BLOCO},${!!estado.semRel},${!!estado.esp})">Sim, quero as próximas</button></div>`;
 h+=`<button class="btn" onclick="ir('aula',{n:${estado.n},aba:'${estado.aba}'})">Voltar para a aula</button></main>`;$(h)}
-function banco(){const todas=[...Q.basico,...Q.medio,...Q.avancado,...Q.enem];
-$(topo()+`<main><h1>Banco de questões</h1><div class="card"><p>Monte sua própria lista e resolva com cronômetro.</p><div class="filtros">
-<select><option>Física</option><option>Química</option><option>Biologia</option></select>
-<select><option>Todos os assuntos</option>${AULAS.map(a=>`<option>${a[1]}</option>`).join("")}</select>
-<select><option>Todos os níveis</option><option>Básico</option><option>Médio</option><option>Avançado</option><option>ENEM</option></select>
-<select id="qt"><option value="3">3 questões</option><option value="6">6 questões</option></select></div>
-<button class="btn ouro" onclick="ir('prova',{qs:todas().slice(0,+document.getElementById('qt').value),titulo:'Minha lista',n:1,aba:'basico'})">Montar e começar</button></div>
-<p class="aviso">Na amostra, o banco usa só as questões de exemplo da Aula 01.</p></main>`)}
+const MAT={fisica:["⚛️","Física","#0b1a3f"],quimica:["🧪","Química","#1f7a4d"],biologia:["🧬","Biologia","#8a2f6b"]};const BIDX={};
+async function bIdx(m){if(!BIDX[m])BIDX[m]=await (await fetch('banco/'+m+'/idx.json')).json();return BIDX[m]}
+function banco(){const m=estado.mat;
+if(!m){$(topo()+`<main><h1 style="margin-bottom:4px">🗂️ Banco de questões</h1><p style="color:var(--cinza);margin-top:0">Escolha a matéria. Depois você filtra por assunto, prova, ano e nível, e monta sua lista ou seu simulado.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px">${Object.entries(MAT).map(([k,v])=>`<div onclick="ir('banco',{mat:'${k}'})" style="cursor:pointer;background:#fff;border:2px solid ${v[2]};border-radius:18px;padding:22px;box-shadow:0 8px 22px rgba(11,26,63,.10)"><div style="font-size:54px">${v[0]}</div><div style="font-size:24px;font-weight:800;color:${v[2]}">${v[1]}</div><div id="n_${k}" style="color:var(--cinza)">carregando…</div></div>`).join('')}</div></main>`);
+Object.keys(MAT).forEach(k=>bIdx(k).then(d=>{const e=document.getElementById('n_'+k);if(e)e.textContent=d.q.length.toLocaleString('pt-BR')+' questões objetivas'}).catch(()=>{const e=document.getElementById('n_'+k);if(e)e.textContent='abra pelo site (não funciona como arquivo solto)'}));return}
+const v=MAT[m];$(topo()+`<main><h1>${v[0]} Banco de ${v[1]}</h1><div class="card" id="bfil">Carregando…</div></main>`);
+bIdx(m).then(d=>{const anos=[...new Set(d.q.map(x=>x[2]))].sort();const chip=(n,i,on)=>`<label style="display:inline-flex;width:auto;white-space:nowrap;gap:6px;align-items:center;background:#eef2fb;border-radius:20px;padding:6px 12px;margin:3px;cursor:pointer;font-size:14px"><input style="width:auto;margin:0" type="checkbox" name="${n}" value="${i}" ${on?'checked':''} onchange="bConta()">${n=='ar'?d.areas[i]:['Fácil','Média','Difícil'][i]}</label>`;
+document.getElementById('bfil').innerHTML=`<b>1. Assuntos</b> <a href="#" onclick="document.querySelectorAll('[name=ar]').forEach(c=>c.checked=!c.checked);bConta();return false" style="font-size:13px">inverter seleção</a><div style="margin:6px 0 14px">${d.areas.map((a,i)=>chip('ar',i,1)).join('')}</div>
+<b>2. Nível</b><div style="margin:6px 0 14px">${[0,1,2].map(i=>chip('df',i,1)).join('')}</div>
+<b>3. Prova e ano</b><div class="filtros" style="margin:6px 0 14px"><select id="bes" onchange="bConta()"><option value="-1">Todas as provas</option>${d.escolas.map((e,i)=>[e,i]).sort().map(([e,i])=>`<option value="${i}">${e}</option>`).join('')}</select>
+<select id="ba1" onchange="bConta()">${anos.map(a=>`<option ${a==anos[0]?'selected':''}>${a}</option>`).join('')}</select> até <select id="ba2" onchange="bConta()">${anos.map(a=>`<option ${a==anos.at(-1)?'selected':''}>${a}</option>`).join('')}</select></div>
+<b>4. Quantas questões</b><div class="filtros" style="margin:6px 0 14px"><select id="bqt">${[10,20,30,45,60,90].map(n=>`<option ${n==20?'selected':''}>${n}</option>`).join('')}</select></div>
+<div id="bcnt" style="margin:8px 0 14px;font-weight:700;color:var(--azul)"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="bMontar(0)">⏱️ Simulado com cronômetro</button><button class="btn ouro" onclick="bMontar(1)">📝 Lista sem cronômetro</button></div>`;bConta()})}
+function bFiltra(){const d=BIDX[estado.mat],v=n=>[...document.querySelectorAll(`[name=${n}]:checked`)].map(c=>+c.value),ar=v('ar'),df=v('df'),es=+document.getElementById('bes').value,a1=+document.getElementById('ba1').value,a2=+document.getElementById('ba2').value;
+return d.q.filter(x=>ar.includes(x[3])&&df.includes(x[4])&&(es<0||x[1]==es)&&x[2]>=a1&&x[2]<=a2)}
+function bConta(){const n=bFiltra().length;document.getElementById('bcnt').textContent=n.toLocaleString('pt-BR')+' questões com esses filtros'}
+async function bMontar(semRel){const d=BIDX[estado.mat],L=bFiltra(),n=Math.min(+document.getElementById('bqt').value,L.length);if(!n){alert('Nenhuma questão com esses filtros.');return}
+const s=[...L].sort(()=>Math.random()-.5).slice(0,n);document.getElementById('bcnt').textContent='Montando sua lista…';
+const precisa=[...new Set(s.map(x=>x[1]))],arq={};await Promise.all(precisa.map(async e=>{arq[e]=await (await fetch('banco/'+estado.mat+'/q/'+d.escolas[e]+'.json')).json()}));
+const qs=s.map(x=>arq[x[1]][x[5]]);ir('prova',{qs,titulo:MAT[estado.mat][1]+' – minha lista',aba:'banco',n:1,semRel:!!semRel})}
 const todas=()=>[...Q.basico,...Q.medio,...Q.avancado,...Q.enem,...Q.paulistas];
 desenhar();
 </script>
@@ -187,11 +201,11 @@ setInterval(()=>{const n=document.getElementById('navRes');if(n)n.style.display=
 function baixarPDF(ab){
  const nome=localStorage.getItem('nomeAluno')||'Aluno(a)';
  const dt=new Date().toLocaleDateString('pt-BR');
- const qs=Q[ab]; const a=AULAS[estado.n];
+ const qs=ab==='banco'?estado.qs:Q[ab]; const a=ab==='banco'?['Banco',estado.titulo]:AULAS[estado.n];
  const txt=`<div style="text-align:center"><div style="font-size:19px;font-weight:800;color:#fff;letter-spacing:.3px">Curso Isolado de Física – <span style="color:#ff6a1f">Renato Brito</span></div><div style="font-size:13px;color:#ffd9c4;margin-top:2px">Sérgio Lima Educação · Natal/RN</div></div>`;
  const cab=par=>`<div class="cab">${par?'<img src="img/logo-sl.png" alt="Sérgio Lima Educação" style="height:42px">':'<img src="img/logo-rb-branca.png" alt="prof. Renato Brito" style="height:46px">'}${txt}<div style="width:${par?118:96}px"></div></div><div class="faixa"></div>`;
  const blocos=[];
- blocos.push(`<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 16px"><div><div style="font-size:12px;font-weight:700;color:#d83a00;text-transform:uppercase;letter-spacing:1px">Aula ${String(a[0]).padStart(2,"0")}</div><div style="font-size:20px;font-weight:800;color:#1c0000">${a[1]}</div><div style="font-size:15px;font-weight:700;color:#6d0000">${NOMES[ab]} · ${qs.length} questões</div></div><div style="text-align:right;font-size:12px;color:#555;border-left:3px solid #d83a00;padding-left:10px">Aluno(a): <b>${nome}</b><br>Baixado em ${dt}</div></div>`);
+ blocos.push(`<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 16px"><div><div style="font-size:12px;font-weight:700;color:#d83a00;text-transform:uppercase;letter-spacing:1px">${ab==="banco"?"Banco de questões":"Aula "+String(a[0]).padStart(2,"0")}</div><div style="font-size:20px;font-weight:800;color:#1c0000">${a[1]}</div><div style="font-size:15px;font-weight:700;color:#6d0000">${ab==="banco"?"Lista montada no banco":NOMES[ab]} · ${qs.length} questões</div></div><div style="text-align:right;font-size:12px;color:#555;border-left:3px solid #d83a00;padding-left:10px">Aluno(a): <b>${nome}</b><br>Baixado em ${dt}</div></div>`);
  qs.forEach((q,i)=>{const F=typeof fig==='function'?fig(q):'';const A=q.a.map((x,k)=>`<span class="palt">${"ABCDE"[k]}) ${x}</span>`).join('');blocos.push(`<div class="pq"><span class="nq">Questão ${i+1}</span><div>${q.e}</div>${F?`<div class="lado2"><div class="alts">${A}</div><div class="figd">${F}</div></div>`:A}</div>`)});
  let g=`<div data-nova="1"><h2 style="text-align:center;color:#1c0000;margin:4px 0 14px">Gabarito</h2><table class="tg"><tr><th>Questão</th><th>Resposta</th><th>Questão</th><th>Resposta</th></tr>`;
  const m=Math.ceil(qs.length/2);
