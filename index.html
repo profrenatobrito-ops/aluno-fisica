@@ -201,6 +201,7 @@ function baixarPDF(ab){
   const rod=(n)=>`<div class="rod">${nome} · baixado em ${dt} · Curso Isolado de Física – Renato Brito · Sérgio Lima Educação · página ${n} de ${paginas.length}</div>`;
   el.innerHTML=paginas.map((ps,k)=>`<div class="pg">${marca}<div class="cabw">${cab((k+1)%2===0)}</div><div class="corpo">${ps.map(x=>`<div class="bl">${x}</div>`).join('')}</div>${rod(k+1)}</div>`).join('');
   el.className='';
+  const mob=/Android|iPhone|iPad/i.test(navigator.userAgent);if(mob)alert(/iPhone|iPad/i.test(navigator.userAgent)?'Na próxima tela, toque no botão de compartilhar (quadradinho com seta para cima) e escolha "Salvar em Arquivos".':'Na próxima tela, toque em "Selecionar impressora" no alto e escolha "Salvar como PDF". Depois toque no botão redondo PDF.');
   setTimeout(()=>window.print(),300)});
 }
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script><script>
