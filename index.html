@@ -129,7 +129,7 @@ document.querySelector("main").classList.toggle("largo",!!(q.esp&&estado.verEsp)
 clearInterval(timer);if(estado.semRel)return;const tick=()=>{const e=document.getElementById("rel");if(e)e.textContent=mmss(Date.now()-estado.t0)};tick();timer=setInterval(tick,1000)}
 
 function espCard(e){const i=estado.i,r=(estado.respE||{})[i];return `<div class="card q" style="border:2px solid var(--ouro)"><span class="selo">QUESTÃO ESPELHO</span><div class="enun">${e.e}</div>${fig(e)}${e.a.map((t,k)=>`<button class="alt ${r===undefined?'':(k===e.c?'cert':(k===r?'err':''))}" onclick="estado.respE=estado.respE||{};estado.respE[${i}]=${k};prova()">${"ABCDE"[k]}) ${t}</button>`).join("")}${e.dica&&r===undefined?((estado.dicasE||{})[i]?`<div class="dica" style="margin-top:12px"><b>💡 Dica de resolução:</b> ${e.dica}</div>`:`<div style="text-align:center;margin-top:12px"><button class="btn cl" onclick="(estado.dicasE=estado.dicasE||{})[${i}]=1;prova()">💡 Pedir dica de resolução</button></div>`):""}${r===undefined?'<div class="d" style="color:var(--cinza);margin-top:6px">Marque uma alternativa para ver se acertou e a resolução.</div>':`<div class="res"><b>${r===e.c?"✅ Acertou!":"❌ Não foi dessa vez."}</b> ${e.r||""}</div>`}</div>`}
-const fig=q=>{if(!q.fig)return"";const L=[].concat(q.fig),im=(f,w)=>`<img src="${f}" alt="figura" style="max-width:${w};max-height:260px;display:block;margin:6px auto 10px">`;
+const fig=q=>{if(!q.fig)return"";const L=[].concat(q.fig),im=(f,w)=>`<img src="${f}" alt="figura" style="max-width:${w};max-height:${L.length==1?460:260}px;display:block;margin:6px auto 10px" onload="altaFig(this)">`;
 if(L.length<3)return L.map(f=>im(f,"100%")).join("");return im(L[0],"100%")+`<div style="display:flex;gap:8px;justify-content:center">${L.slice(1).map(f=>im(f,"49%")).join("")}</div>`};
 const mmss=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 function resultado(){clearInterval(timer);const qs=estado.qs;let ac=0;qs.forEach((q,i)=>{if(estado.resp[i]===q.c)ac++});
@@ -179,6 +179,7 @@ async function bMontar(semRel,pdf){const d=BIDX[estado.mat],L=bFiltra(),n=Math.m
 const s=[...L].sort(()=>Math.random()-.5).slice(0,n);document.getElementById('bcnt').textContent='Montando sua lista…';
 const precisa=[...new Set(s.map(x=>x[1]))],arq={};await Promise.all(precisa.map(async e=>{arq[e]=await (await fetch('banco/'+estado.mat+'/q/'+d.escolas[e]+'.json')).json()}));
 const qs=s.map(x=>arq[x[1]][x[5]]);if(pdf){estado.qs=qs;estado.titulo=MAT[estado.mat][1]+(semRel?' – minha lista':' – meu simulado');bConta();baixarPDF('banco');return}if(qs[0].t){ir('abertas',{qs,i:0,resp:[],mat:estado.mat,titulo:MAT[estado.mat][1]+' – minha lista'});return}ir('prova',{qs,titulo:MAT[estado.mat][1]+' – minha lista',aba:'banco',n:1,semRel:!!semRel})}
+function altaFig(im){if(!im||im.dataset.alta||!im.naturalWidth||im.naturalHeight<1.25*im.naturalWidth)return;const c=im.closest('.card,.pq');if(!c||c.querySelectorAll('img[alt=figura]').length!==1)return;const t=c.querySelector('.enun')||c.querySelector('.nq+div');if(!t)return;im.dataset.alta=1;const w=document.createElement('div');w.style.cssText='display:flex;gap:16px;align-items:flex-start';t.parentNode.insertBefore(w,t);w.appendChild(t);t.style.flex='1 1 55%';const pdf=!!c.closest('#pdfArea');im.style.cssText='display:block;max-width:100%;max-height:'+(pdf?'330px':'520px')+';margin:0 auto';const d=document.createElement('div');d.style.cssText='flex:0 1 42%;text-align:center';d.appendChild(im);w.appendChild(d)}
 const todas=()=>[...Q.basico,...Q.medio,...Q.avancado,...Q.enem,...Q.paulistas];
 desenhar();
 </script>
@@ -236,7 +237,7 @@ function baixarPDF(ab){
  el.innerHTML=`<div class="pg"><div class="cabw">${cab(false)}</div><div class="corpo">${blocos.map(x=>`<div class="bl">${x}</div>`).join('')}</div></div>`;
  try{renderMathInElement(el,{delimiters:[{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false}],throwOnError:false})}catch(e){}
  const imgs=[...el.querySelectorAll('img')];
- Promise.all(imgs.map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r}))).then(()=>{
+ Promise.all(imgs.map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r}))).then(()=>{imgs.forEach(altaFig);
   const pg=el.querySelector('.pg'),cw=el.querySelector('.cabw');
   const H=pg.clientHeight-cw.offsetHeight-14-28;
   const bls=[...el.querySelectorAll('.corpo>.bl')];
