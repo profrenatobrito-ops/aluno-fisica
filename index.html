@@ -253,7 +253,7 @@ function baixarPDF(ab){
   el.className='';
   const mob=/Android|iPhone|iPad/i.test(navigator.userAgent);
   if(mob||window._forcaArquivo){gerarArquivoPDF(el,`Lista ${NOMES[ab].replace(/[^\wÀ-ú ]/g,'').trim()} - Aula ${String(a[0]).padStart(2,'0')} - ${nome}.pdf`);return}
-  setTimeout(()=>window.print(),300)});
+  setTimeout(()=>{const t0=document.title;let nm;if(ab==='banco'&&estado.filtros){const F=Object.fromEntries(estado.filtros);nm=[nome,F['Banca'],qs.length+' questões',F['Assuntos']==='Todos'?((MAT[estado.mat]||[])[1]||'')+' - todos os assuntos':F['Assuntos']].join(' - ')}else nm=[nome,'Aula '+String(a[0]).padStart(2,'0'),qs.length+' questões',NOMES[ab]||''].join(' - ');document.title=nm.replace(/[\\/:*?"<>|]/g,'').replace(/;/g,',').slice(0,150);const vt=()=>{document.title=t0;removeEventListener('afterprint',vt)};addEventListener('afterprint',vt);window.print()},300)});
 }
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script><script>
 function idYT(u){const m=String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:null}
