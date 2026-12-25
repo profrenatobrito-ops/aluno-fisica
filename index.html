@@ -157,7 +157,7 @@ document.getElementById('bfil').innerHTML=`<b>1. Assuntos</b> <span style="font-
 <select id="ba1" onchange="bConta()">${anos.map(a=>`<option ${a==anos[0]?'selected':''}>${a}</option>`).join('')}</select> até <select id="ba2" onchange="bConta()">${anos.map(a=>`<option ${a==anos.at(-1)?'selected':''}>${a}</option>`).join('')}</select></div>
 <b>4. Quantas questões</b><div class="filtros" style="margin:6px 0 14px"><select id="bqt">${[10,20,30,45,60,90].map(n=>`<option ${n==20?'selected':''}>${n}</option>`).join('')}</select></div>
 <div id="bcnt" style="margin:8px 0 14px;font-weight:700;color:var(--azul)"></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="bMontar(0)">⏱️ Simulado com cronômetro</button><button class="btn ouro" onclick="bMontar(1)">📝 Lista sem cronômetro</button></div>`;bConta()})}
+<div style="font-weight:700;margin:6px 0">🖥️ Resolver na tela</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="bMontar(0)">⏱️ Simulado com cronômetro</button><button class="btn ouro" onclick="bMontar(1)">📝 Lista sem cronômetro</button></div><div style="font-weight:700;margin:14px 0 6px">🖨️ Baixar o PDF para imprimir</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn cl" onclick="bMontar(0,1)">📄 Baixar o simulado em PDF</button><button class="btn cl" onclick="bMontar(1,1)">📄 Baixar a lista em PDF</button></div>`;bConta()})}
 
 function abertas(){const q=estado.qs[estado.i],R=estado.resp[estado.i],n=estado.qs.length,TN=['','Discursiva','Somatória','Certo ou errado'];
 let w='';if(q.t==1)w=R?`<div class="res"><b>Resposta esperada:</b> ${q.r}</div><div style="margin-top:10px"><b>Você acertou?</b> <button class="btn ${R.ok===true?'':'cl'}" onclick="abMarca(true)">✅ Acertei</button> <button class="btn ${R.ok===false?'':'cl'}" onclick="abMarca(false)">❌ Errei</button></div>`:`<p style="color:var(--cinza)">Resolva no caderno. Depois confira.</p><button class="btn ouro" onclick="estado.resp[estado.i]={};abertas()">👀 Ver resposta</button>`;
@@ -175,10 +175,10 @@ function abCorrCE(){const q=estado.qs[estado.i],m=q.v.map((_,k)=>(estado.ce[esta
 function bFiltra(){const d=BIDX[estado.mat],v=n=>[...document.querySelectorAll(`[name=${n}]:checked`)].map(c=>+c.value),ar=v('ar'),df=v('df'),es=+document.getElementById('bes').value,a1=+document.getElementById('ba1').value,a2=+document.getElementById('ba2').value;
 const tp=+(document.querySelector('[name=tp]:checked')||{value:0}).value;const sb=v('sb'),S=d.subs&&d.subs.length;return d.q.filter(x=>(x[6]||0)==tp&&(!ar.length||ar.includes(x[3])&&(!S||sb.includes(x[7])))&&df.includes(x[4])&&(es<0||x[1]==es)&&x[2]>=a1&&x[2]<=a2)}
 function bConta(){const n=bFiltra().length;document.getElementById('bcnt').textContent=n.toLocaleString('pt-BR')+' questões com esses filtros'}
-async function bMontar(semRel){const d=BIDX[estado.mat],L=bFiltra(),n=Math.min(+document.getElementById('bqt').value,L.length);if(!n){alert('Nenhuma questão com esses filtros.');return}
+async function bMontar(semRel,pdf){const d=BIDX[estado.mat],L=bFiltra(),n=Math.min(+document.getElementById('bqt').value,L.length);if(!n){alert('Nenhuma questão com esses filtros.');return}
 const s=[...L].sort(()=>Math.random()-.5).slice(0,n);document.getElementById('bcnt').textContent='Montando sua lista…';
 const precisa=[...new Set(s.map(x=>x[1]))],arq={};await Promise.all(precisa.map(async e=>{arq[e]=await (await fetch('banco/'+estado.mat+'/q/'+d.escolas[e]+'.json')).json()}));
-const qs=s.map(x=>arq[x[1]][x[5]]);if(qs[0].t){ir('abertas',{qs,i:0,resp:[],mat:estado.mat,titulo:MAT[estado.mat][1]+' – minha lista'});return}ir('prova',{qs,titulo:MAT[estado.mat][1]+' – minha lista',aba:'banco',n:1,semRel:!!semRel})}
+const qs=s.map(x=>arq[x[1]][x[5]]);if(pdf){estado.qs=qs;estado.titulo=MAT[estado.mat][1]+(semRel?' – minha lista':' – meu simulado');bConta();baixarPDF('banco');return}if(qs[0].t){ir('abertas',{qs,i:0,resp:[],mat:estado.mat,titulo:MAT[estado.mat][1]+' – minha lista'});return}ir('prova',{qs,titulo:MAT[estado.mat][1]+' – minha lista',aba:'banco',n:1,semRel:!!semRel})}
 const todas=()=>[...Q.basico,...Q.medio,...Q.avancado,...Q.enem,...Q.paulistas];
 desenhar();
 </script>
@@ -223,10 +223,12 @@ function baixarPDF(ab){
  const cab=par=>`<div class="cab">${par?'<img src="img/logo-sl.png" alt="Sérgio Lima Educação" style="height:42px">':'<img src="img/logo-rb-branca.png" alt="prof. Renato Brito" style="height:46px">'}${txt}<div style="width:${par?118:96}px"></div></div><div class="faixa"></div>`;
  const blocos=[];
  blocos.push(`<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 16px"><div><div style="font-size:12px;font-weight:700;color:#d83a00;text-transform:uppercase;letter-spacing:1px">${ab==="banco"?"Banco de questões":"Aula "+String(a[0]).padStart(2,"0")}</div><div style="font-size:20px;font-weight:800;color:#1c0000">${a[1]}</div><div style="font-size:15px;font-weight:700;color:#6d0000">${ab==="banco"?"Lista montada no banco":NOMES[ab]} · ${qs.length} questões</div></div><div style="text-align:right;font-size:12px;color:#555;border-left:3px solid #d83a00;padding-left:10px">Aluno(a): <b>${nome}</b><br>Baixado em ${dt}</div></div>`);
- qs.forEach((q,i)=>{const F=typeof fig==='function'?fig(q):'';const A=q.a.map((x,k)=>`<span class="palt">${"ABCDE"[k]}) ${x}</span>`).join('');blocos.push(`<div class="pq"><span class="nq">Questão ${i+1}</span><div>${q.e}</div>${F?`<div class="lado2"><div class="alts">${A}</div><div class="figd">${F}</div></div>`:A}</div>`)});
+ qs.forEach((q,i)=>{const F=typeof fig==='function'?fig(q):'';const A=(q.a||[]).map((x,k)=>`<span class="palt">${"ABCDE"[k]}) ${x}</span>`).join('');blocos.push(`<div class="pq"><span class="nq">Questão ${i+1}</span><div>${q.e}</div>${F?`<div class="lado2"><div class="alts">${A}</div><div class="figd">${F}</div></div>`:A}</div>`)});
  let g=`<div data-nova="1"><h2 style="text-align:center;color:#1c0000;margin:4px 0 14px">Gabarito</h2><table class="tg"><tr><th>Questão</th><th>Resposta</th><th>Questão</th><th>Resposta</th></tr>`;
  const m=Math.ceil(qs.length/2);
- for(let i=0;i<m;i++){const j=i+m;g+=`<tr><td>${i+1}</td><td><b>${"ABCDE"[qs[i].c]}</b></td>${j<qs.length?`<td>${j+1}</td><td><b>${"ABCDE"[qs[j].c]}</b></td>`:'<td></td><td></td>'}</tr>`}
+ const gR=q=>!q.t?"ABCDE"[q.c]:q.t==2?"Soma "+q.s:q.t==3?(q.v||[]).map(v=>v[0]+": "+(v[1]?"C":"E")).join(" · "):"ver abaixo";
+ for(let i=0;i<m;i++){const j=i+m;g+=`<tr><td>${i+1}</td><td><b>${gR(qs[i])}</b></td>${j<qs.length?`<td>${j+1}</td><td><b>${gR(qs[j])}</b></td>`:'<td></td><td></td>'}</tr>`}
+ if(qs.some(q=>q.t==1)){g+=`</table><div style="margin-top:14px">`+qs.map((q,i)=>q.t==1?`<p><b>Questão ${i+1}:</b> ${q.g||""}</p>`:"").join("")+`</div><table>`}
  g+=`</table><p style="text-align:center;color:#555;margin-top:14px">As resoluções de todas as questões estão disponíveis na plataforma do RB. Algumas questões têm também resolução em vídeo.</p></div>`;
  blocos.push(g);
  let el=document.getElementById('pdfArea'); if(!el){el=document.createElement('div');el.id='pdfArea';document.body.appendChild(el)}
