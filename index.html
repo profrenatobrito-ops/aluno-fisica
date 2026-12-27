@@ -83,7 +83,7 @@ function login(){$(`<div class="login"><h1 style="color:var(--azul)">Física <sp
 <p style="font-size:12px;color:var(--cinza)">Já tem conta? Entre só com e-mail e senha.</p></div><p class="aviso">Amostra para aprovação · os dados acima são de exemplo</p></div>`)}
 // Liberação: cada aula abre no dia dela (ano 2027) a partir das 18h, horário de Natal.
 // TESTE: enquanto o site não estiver valendo, as aulas desta lista ficam abertas para o professor conferir.
-const ANO=2027, ABERTAS_TESTE=[0,1];
+const ANO=2027, ABERTAS_TESTE=[0,1,2];
 const libera=a=>{if(!a[2])return null;const[d,m]=a[2].split("/");return new Date(`${ANO}-${m}-${d}T18:00:00-03:00`)};
 const liberada=a=>ABERTAS_TESTE.includes(a[0])||!libera(a)||Date.now()>=libera(a).getTime();
 function cardAula(a){const ok=liberada(a);return `<div class="aula ${ok?'':'bloq'}" onclick="${ok?`ir('aula',{n:${a[0]},aba:'basico'})`:`alert('Esta aula fica disponível ${a[2]?"na sexta, "+a[2]+", a partir das 18h":""}, depois da aula presencial.')`}"><div class="num">${String(a[0]).padStart(2,"0")}</div><div><div>${a[1]}</div><div class="d">${a[2]?"Sexta, "+a[2]:"Em vídeo"}</div>${ok?'<span class="st ok">● Disponível</span>':`<span class="st no">🔒 Indisponível · libera ${a[2]} às 18h</span>`}</div></div>`}
