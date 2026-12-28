@@ -260,7 +260,7 @@ function baixarPDF(ab){
   el.innerHTML=paginas.map((ps,k)=>`<div class="pg">${marca}<div class="cabw">${cab((k+1)%2===0)}</div><div class="corpo">${ps.map(x=>`<div class="bl">${x}</div>`).join('')}</div>${rod(k+1)}</div>`).join('');
   el.className='';
   const mob=/Android|iPhone|iPad/i.test(navigator.userAgent);
-  if(mob||window._forcaArquivo){gerarArquivoPDF(el,`Lista ${NOMES[ab].replace(/[^\wÀ-ú ]/g,'').trim()} - Aula ${String(a[0]).padStart(2,'0')} - ${nome}.pdf`);return}
+  if(!window._usaImpressao){gerarArquivoPDF(el,`${/^Lista/.test(NOMES[ab])?"":"Lista "}${NOMES[ab].replace(/[^\wÀ-ú ]/g,'').trim()} - Aula ${String(a[0]).padStart(2,'0')} - ${nome}.pdf`);return}
   setTimeout(()=>{const t0=document.title;let nm;if(ab==='banco'&&estado.filtros){const F=Object.fromEntries(estado.filtros);nm=[nome,F['Banca'],qs.length+' questões',F['Assuntos']==='Todos'?((MAT[estado.mat]||[])[1]||'')+' - todos os assuntos':F['Assuntos']].join(' - ')}else nm=[nome,'Aula '+String(a[0]).padStart(2,'0'),qs.length+' questões',NOMES[ab]||''].join(' - ');document.title=nm.replace(/[\\/:*?"<>|]/g,'').replace(/;/g,',').slice(0,150);const vt=()=>{document.title=t0;removeEventListener('afterprint',vt)};addEventListener('afterprint',vt);window.print()},300)});
 }
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script><script>
@@ -285,10 +285,11 @@ async function gerarArquivoPDF(el,nomeArq){
   const pgs=[...el.querySelectorAll('.pg')];const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
   for(let i=0;i<pgs.length;i++){const pr=document.getElementById('pdfProg');if(pr)pr.textContent=`Página ${i+1} de ${pgs.length}...`;
    const cv=await html2canvas(pgs[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
-   if(i>0)doc.addPage();doc.addImage(cv.toDataURL('image/jpeg',0.85),'JPEG',14,16,182,263);}
+   if(i>0)doc.addPage();doc.addImage(cv.toDataURL('image/jpeg',0.72),'JPEG',14,16,182,263);}
   el.className='';
   const blob=doc.output('blob');const arq=new File([blob],nomeArq,{type:'application/pdf'});const url=URL.createObjectURL(blob);
-  window._pdfArq=arq;
+  window._pdfArq=arq;window._pdfUrl=url;
+  if(!/Android|iPhone|iPad/i.test(navigator.userAgent)){const ln=document.createElement('a');ln.href=url;ln.download=nomeArq;document.body.appendChild(ln);ln.click();ln.remove();avisoPDF(`<div style="font-size:40px">📄</div><b>Seu PDF foi baixado!</b><br><span style="color:#555;font-size:14px">${nomeArq}</span><br><span style="color:#666;font-size:14px">Ele está na pasta Downloads do computador.</span><br><br><a class="btn cl" style="display:block;text-decoration:none;margin-bottom:10px" href="${url}" target="_blank">Abrir o PDF</a><button class="btn ouro" style="width:100%" onclick="document.getElementById('pdfAviso').remove()">Fechar</button>`);return}
   const podeCompart=navigator.canShare&&navigator.canShare({files:[arq]});
   avisoPDF(`<div style="font-size:40px">📄</div><b>Seu PDF está pronto!</b><br><span style="color:#555;font-size:14px">${nomeArq}</span><br><br>
    ${podeCompart?`<button class="btn ouro" style="width:100%;margin-bottom:10px" onclick="navigator.share({files:[window._pdfArq],title:'Lista em PDF'}).catch(()=>{})">📂 Abrir o PDF</button>`:''}
